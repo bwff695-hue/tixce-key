@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIXCE • Get Key</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 20% 15%,#35115a,transparent 60%),radial-gradient(circle at 85% 90%,#4a0516,transparent 60%),#08040e}
+main{width:min(90%,360px);padding:28px;text-align:center;border:1px solid #aa46ff66;border-radius:18px;background:#160a24cc}
+h1{margin:0 0 6px;color:#c882ff;letter-spacing:6px;text-shadow:0 0 20px #aa46ff}
+p{color:#bbb;line-height:1.5}
+button{width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;color:#fff;font-weight:700;font-size:16px;background:linear-gradient(90deg,#aa46ff,#be0a32)}
+button:disabled{opacity:.5}
+#key{margin:16px 0;padding:14px;border:1px solid #aa46ff;border-radius:12px;font:700 20px monospace;user-select:all}
+</style>
+</head>
+<body>
+<main>
+  <h1>TIXCE</h1>
+  <p id="msg">Complete the ad link to get your 24-hour key.</p>
+  <div id="key" hidden></div>
+  <button id="btn">GET KEY</button>
+</main>
+<script>
+// Put your short link here. It must lead to: this page + ?done=1
+const SHORT_LINK = "";
+const API = "https://dpxjdqnccogqjnkftfuo.supabase.co/rest/v1/rpc/";
+const KEY = "sb_publishable_8uaGdChUon2FPAJ9j0TwBw_aIyKIhDZ";
+const msg = document.getElementById("msg"), box = document.getElementById("key"), btn = document.getElementById("btn");
+
+async function rpc(name, body) {
+  const r = await fetch(API + name, {method: "POST", headers: {apikey: KEY, "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+function showKey(k) {
+  box.hidden = false; box.textContent = k; msg.textContent = "Your key (valid 24 hours):";
+  btn.textContent = "COPY";
+  btn.onclick = () => navigator.clipboard.writeText(k).then(() => btn.textContent = "COPIED ✓");
+}
+btn.onclick = async () => {
+  btn.disabled = true;
+  try {
+    localStorage.setItem("token", await rpc("start_request"));
+    if (SHORT_LINK) { location.href = SHORT_LINK; return; }
+    let s = 32; // test mode
+    const t = setInterval(() => {
+      msg.textContent = "Test mode, wait " + s + "s";
+      if (--s < 0) { clearInterval(t); location.href = "?done=1"; }
+    }, 1000);
+  } catch (e) { msg.textContent = "Server error, try again."; btn.disabled = false; }
+};
+(async () => {
+  const token = localStorage.getItem("token");
+  if (!location.search.includes("done=1") || !token) return;
+  btn.disabled = true; msg.textContent = "Creating your key...";
+  try {
+    const k = await rpc("claim_key", {p_token: token});
+    if (k) { localStorage.removeItem("token"); showKey(k); }
+    else msg.textContent = "Link not completed or expired. Start again.";
+  } catch (e) { msg.textContent = "Server error, reload the page."; }
+  btn.disabled = false;
+})();
+</script>
+</body>
+</html>
