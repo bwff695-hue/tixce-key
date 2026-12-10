@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIXCE • Admin</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 20% 15%,#35115a,transparent 60%),radial-gradient(circle at 85% 90%,#4a0516,transparent 60%),#08040e}
+main{width:min(90%,360px);padding:28px;text-align:center;border:1px solid #aa46ff66;border-radius:18px;background:#160a24cc}
+h1{margin:0 0 6px;color:#c882ff;letter-spacing:6px;text-shadow:0 0 20px #aa46ff}
+p{color:#bbb;line-height:1.5}
+button{width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;color:#fff;font-weight:700;font-size:16px;background:linear-gradient(90deg,#aa46ff,#be0a32)}
+button:disabled{opacity:.5}
+#key{margin:16px 0;padding:14px;border:1px solid #aa46ff;border-radius:12px;font:700 20px monospace;user-select:all}
+input{box-sizing:border-box;width:100%;margin-top:10px;padding:13px;border:1px solid #aa46ff;border-radius:12px;background:#05020a;color:#fff;font-size:15px}
+.n{font-size:28px;font-weight:700;color:#fff}
+</style>
+</head>
+<body>
+<main>
+  <h1>ADMIN</h1>
+  <p id="msg">Developer login</p>
+  <div id="login">
+    <input id="email" type="email" placeholder="Email">
+    <input id="pass" type="password" placeholder="Password">
+    <button id="in">LOG IN</button>
+  </div>
+  <div id="panel" hidden>
+    <p>Keys from website<br><span class="n" id="site"></span></p>
+    <p>Last 24 hours<br><span class="n" id="day"></span></p>
+    <p>Activated devices<br><span class="n" id="devices"></span></p>
+    <input id="link" type="url" placeholder="https://short link">
+    <button id="save">SAVE LINK</button>
+    <p><a style="color:#c882ff" href="https://bwff695-hue.github.io/tixce-key/" target="_blank" rel="noopener">Key page</a></p>
+    <p><a style="color:#c882ff" href="https://supabase.com/dashboard/project/dpxjdqnccogqjnkftfuo/editor" target="_blank" rel="noopener">Supabase keys</a></p>
+    <p><a style="color:#c882ff" href="https://supabase.com/dashboard/project/dpxjdqnccogqjnkftfuo/sql/new" target="_blank" rel="noopener">SQL Editor</a></p>
+    <p><a style="color:#c882ff" href="https://github.com/bwff695-hue/Tixce/actions" target="_blank" rel="noopener">App builds</a></p>
+    <p><a style="color:#c882ff" href="https://github.com/bwff695-hue/Tixce/edit/main/items.txt" target="_blank" rel="noopener">Edit items.txt</a></p>
+  </div>
+</main>
+<script>
+const URL_ = "https://dpxjdqnccogqjnkftfuo.supabase.co";
+const KEY = "sb_publishable_8uaGdChUon2FPAJ9j0TwBw_aIyKIhDZ";
+const $ = id => document.getElementById(id);
+let token = "";
+async function post(path, body) {
+  const h = {apikey: KEY, "Content-Type": "application/json"};
+  if (token) h.Authorization = "Bearer " + token;
+  const r = await fetch(URL_ + path, {method: "POST", headers: h, body: JSON.stringify(body || {})});
+  if (!r.ok) throw new Error(r.status);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+$("in").onclick = async () => {
+  try {
+    token = "";
+    token = (await post("/auth/v1/token?grant_type=password", {email: $("email").value.trim(), password: $("pass").value})).access_token;
+    const d = await post("/rest/v1/rpc/admin_stats");
+    for (const k of ["site", "day", "devices"]) $(k).textContent = d[k];
+    $("link").value = d.link;
+    $("login").hidden = true; $("panel").hidden = false; $("msg").textContent = "Dashboard";
+  } catch (e) { $("msg").textContent = "Login failed or not an admin."; }
+};
+$("save").onclick = async () => {
+  const link = $("link").value.trim();
+  if (link && !link.startsWith("https://")) { $("msg").textContent = "Link must start with https://"; return; }
+  try { await post("/rest/v1/rpc/admin_set_link", {p_link: link}); $("msg").textContent = "Saved ✓"; }
+  catch (e) { $("msg").textContent = "Not saved, log in again."; }
+};
+</script>
+</body>
+</html>

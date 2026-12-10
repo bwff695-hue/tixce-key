@@ -23,8 +23,6 @@ button:disabled{opacity:.5}
   <button id="btn">GET KEY</button>
 </main>
 <script>
-// Put your short link here. It must lead to: this page + ?done=1
-const SHORT_LINK = "";
 const API = "https://dpxjdqnccogqjnkftfuo.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_8uaGdChUon2FPAJ9j0TwBw_aIyKIhDZ";
 const msg = document.getElementById("msg"), box = document.getElementById("key"), btn = document.getElementById("btn");
@@ -42,8 +40,9 @@ function showKey(k) {
 btn.onclick = async () => {
   btn.disabled = true;
   try {
+    const link = await rpc("get_short_link"); // set from admin.html
     localStorage.setItem("token", await rpc("start_request"));
-    if (SHORT_LINK) { location.href = SHORT_LINK; return; }
+    if (link) { location.href = link; return; }
     let s = 32; // test mode
     const t = setInterval(() => {
       msg.textContent = "Test mode, wait " + s + "s";
