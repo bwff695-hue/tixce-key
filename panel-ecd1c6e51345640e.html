@@ -16,6 +16,8 @@ button:disabled{opacity:.5}
 #key{margin:16px 0;padding:14px;border:1px solid #aa46ff;border-radius:12px;font:700 20px monospace;user-select:all}
 input{box-sizing:border-box;width:100%;margin-top:10px;padding:13px;border:1px solid #aa46ff;border-radius:12px;background:#05020a;color:#fff;font-size:15px}
 .n{font-size:28px;font-weight:700;color:#fff}
+select{width:100%;padding:12px;margin-top:6px;border-radius:12px;background:#05020a;color:#fff;border:1px solid #aa46ff}
+.h{font-size:11px;margin:4px 0 0;word-break:break-all}
 </style>
 </head>
 <body>
@@ -31,7 +33,14 @@ input{box-sizing:border-box;width:100%;margin-top:10px;padding:13px;border:1px s
     <p>Keys from website<br><span class="n" id="site"></span></p>
     <p>Last 24 hours<br><span class="n" id="day"></span></p>
     <p>Activated devices<br><span class="n" id="devices"></span></p>
-    <input id="link" type="url" placeholder="https://short link">
+    <label>Steps (ads)</label>
+    <select id="stages"><option>1</option><option>2</option><option>3</option></select>
+    <input id="l1" type="url" placeholder="Short link 1">
+    <p class="h">Destination: .../tixce-key/?step=2</p>
+    <input id="l2" type="url" placeholder="Short link 2">
+    <p class="h">Destination: .../tixce-key/?step=3</p>
+    <input id="l3" type="url" placeholder="Short link 3">
+    <p class="h">Destination: .../tixce-key/?step=4</p>
     <button id="save">SAVE LINK</button>
     <p><a style="color:#c882ff" href="https://bwff695-hue.github.io/tixce-key/" target="_blank" rel="noopener">Key page</a></p>
     <p><a style="color:#c882ff" href="https://supabase.com/dashboard/project/dpxjdqnccogqjnkftfuo/editor" target="_blank" rel="noopener">Supabase keys</a></p>
@@ -59,14 +68,16 @@ $("in").onclick = async () => {
     token = (await post("/auth/v1/token?grant_type=password", {email: $("email").value.trim(), password: $("pass").value})).access_token;
     const d = await post("/rest/v1/rpc/admin_stats");
     for (const k of ["site", "day", "devices"]) $(k).textContent = d[k];
-    $("link").value = d.link;
+    $("stages").value = d.stages; ["l1","l2","l3"].forEach((k, n) => $(k).value = d.links[n]);
     $("login").hidden = true; $("panel").hidden = false; $("msg").textContent = "Dashboard";
   } catch (e) { $("msg").textContent = "Login failed or not an admin."; }
 };
 $("save").onclick = async () => {
-  const link = $("link").value.trim();
-  if (link && !link.startsWith("https://")) { $("msg").textContent = "Link must start with https://"; return; }
-  try { await post("/rest/v1/rpc/admin_set_link", {p_link: link}); $("msg").textContent = "Saved ✓"; }
+  const ls = ["l1", "l2", "l3"].map(k => $(k).value.trim());
+  if (ls.some(l => l && !l.startsWith("https://"))) { $("msg").textContent = "Links must start with https://"; return; }
+  const n = parseInt($("stages").value);
+  if (ls.slice(0, n).some(l => !l)) { $("msg").textContent = "Fill a link for each step"; return; }
+  try { await post("/rest/v1/rpc/admin_set_config", {p_stages: n, p_l1: ls[0], p_l2: ls[1], p_l3: ls[2]}); $("msg").textContent = "Saved ✓"; }
   catch (e) { $("msg").textContent = "Not saved, log in again."; }
 };
 </script>
