@@ -34,32 +34,39 @@ async function rpc(name, body) {
 }
 function showKey(k) {
   box.hidden = false; box.textContent = k; msg.textContent = "Your key (valid 24 hours):";
-  btn.textContent = "COPY";
+  btn.hidden = false; btn.disabled = false; btn.textContent = "COPY";
   btn.onclick = () => navigator.clipboard.writeText(k).then(() => btn.textContent = "COPIED ✓");
 }
+// Short links are set from the admin panel. Link N must lead to this page + ?step=N+1
 btn.onclick = async () => {
   btn.disabled = true;
   try {
-    const link = await rpc("get_short_link"); // set from admin.html
+    const cfg = await rpc("get_config");
     localStorage.setItem("token", await rpc("start_request"));
-    if (link) { location.href = link; return; }
-    let s = 32; // test mode
+    if (cfg.links[0]) { location.href = cfg.links[0]; return; }
+    let s = 32; // test mode (no links set)
     const t = setInterval(() => {
       msg.textContent = "Test mode, wait " + s + "s";
-      if (--s < 0) { clearInterval(t); location.href = "?done=1"; }
+      if (--s < 0) { clearInterval(t); location.href = "?step=2"; }
     }, 1000);
   } catch (e) { msg.textContent = "Server error, try again."; btn.disabled = false; }
 };
 (async () => {
+  const step = parseInt(new URLSearchParams(location.search).get("step"));
   const token = localStorage.getItem("token");
-  if (!location.search.includes("done=1") || !token) return;
-  btn.disabled = true; msg.textContent = "Creating your key...";
+  if (!step || !token) return;
+  btn.hidden = true; msg.textContent = "Please wait...";
   try {
+    const cfg = await rpc("get_config");
+    const ok = await rpc("advance_to", {p_token: token, p_step: step});
+    if (cfg.links[0] && step <= cfg.stages) {
+      msg.textContent = "Step " + step + " of " + cfg.stages + "...";
+      location.href = cfg.links[step - 1]; return;
+    }
     const k = await rpc("claim_key", {p_token: token});
     if (k) { localStorage.removeItem("token"); showKey(k); }
-    else msg.textContent = "Link not completed or expired. Start again.";
+    else { msg.textContent = "Steps not completed or expired. Start again."; btn.hidden = false; btn.disabled = false; btn.textContent = "START AGAIN"; btn.onclick = () => location.href = location.pathname; }
   } catch (e) { msg.textContent = "Server error, reload the page."; }
-  btn.disabled = false;
 })();
 </script>
 </body>
